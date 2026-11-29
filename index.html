@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagaimana Cara Kerja Website — Animasi Edukasi 3D</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <!-- Mode A: Kanvas WebGL Three.js 1920x1080 -->
+      <canvas id="glCanvas" width="1920" height="1080"></canvas>
+      <!-- Mode B (cadangan): SVG jika WebGL tidak tersedia -->
+      <svg id="scene" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+
+      <!-- Layer label tajam 2D terproyeksi dari koordinat 3D -->
+      <div id="labelsLayer" class="labels-layer"></div>
+
+      <!-- Layer transisi deterministik antar adegan (iris wipe / whip-pan / zoom) -->
+      <div id="transitionLayer" class="transition-layer" aria-hidden="true">
+        <div id="whipPanel" class="whip-panel"></div>
+        <svg class="iris-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+          <defs>
+            <mask id="irisMask">
+              <rect x="0" y="0" width="1920" height="1080" fill="#FAF5EA"/>
+              <circle id="irisCircle" cx="960" cy="540" r="1200" fill="#000000"/>
+            </mask>
+          </defs>
+          <rect x="0" y="0" width="1920" height="1080" fill="#1F2A2E" mask="url(#irisMask)"/>
+        </svg>
+      </div>
+
+      <!-- HUD Peta Perjalanan 10 titik -->
+      <div id="journeyHud" class="journey-hud" aria-label="Peta perjalanan adegan"></div>
+      <div id="sceneTag"></div>
+      <div id="keywordCard" class="keyword-card" aria-hidden="true"></div>
+      <div id="subtitle"><span id="subText"></span></div>
+    </div>
+  </div>
+
+  <div id="controls" class="controls">
+    <div class="row">
+      <button id="btnPlay" class="primary">▶ Play</button>
+      <button id="btnRestart">⟲ Restart</button>
+      <span id="timer">00:00 / 05:00</span>
+      <button id="btnRec">Mode Rekam (H)</button>
+      <span id="audioSlot" class="audio-slot"></span>
+    </div>
+    <input id="seek" type="range" min="0" max="300" step="0.1" value="0" aria-label="Posisi waktu">
+    <div class="row">
+      <span class="lbl">Adegan:</span>
+      <span id="sceneBtns" class="row"></span>
+    </div>
+    <div class="hint">Pintasan: Spasi = Play/Pause · H = Mode Rekam · ← / → = mundur/maju 5 detik · 1–9, 0 = Adegan 1–10</div>
+  </div>
+
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/subtitles.js"></script>
+  <script src="audio/vo_manifest.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/props3d.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/scenes3d.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

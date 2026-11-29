@@ -1,0 +1,6 @@
+/* Seluruh gerak adegan dan animasi idle dihitung murni dari variabel waktu t (render(t))
+   di JavaScript agar seek, pause, dan perekaman frame-by-frame tetap presisi.
+   File ini hanya menyimpan transisi ringan elemen kontrol UI. */
+.controls button:active {
+  transform: translateY(1px);
+}
