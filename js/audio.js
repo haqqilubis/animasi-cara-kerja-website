@@ -100,44 +100,54 @@ window.AnimApp = window.AnimApp || {};
     unlocked = true;
   }
 
+  function playToneAt(targetCtx, freq, dur, type, gainVal, slideTo, dest, startTime) {
+    if (!targetCtx || !dest) return;
+    var osc = targetCtx.createOscillator();
+    var g = targetCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), startTime + dur);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(gainVal || 0.18, startTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + dur + 0.02);
+  }
+
+  function triggerSFXAt(targetCtx, dest, kind, baseTime, randVal) {
+    if (!targetCtx || !dest) return;
+    if (kind === 'type') {
+      var r = randVal == null ? Math.random() : randVal;
+      playToneAt(targetCtx, 620 + r * 140, 0.035, 'triangle', 0.08, 420, dest, baseTime);
+    } else if (kind === 'enter') {
+      playToneAt(targetCtx, 220, 0.09, 'triangle', 0.18, 120, dest, baseTime);
+      playToneAt(targetCtx, 520, 0.08, 'sine', 0.12, 660, dest, baseTime + 0.02);
+    } else if (kind === 'click') {
+      playToneAt(targetCtx, 840, 0.045, 'sine', 0.16, 480, dest, baseTime);
+    } else if (kind === 'pop') {
+      playToneAt(targetCtx, 340, 0.09, 'sine', 0.16, 680, dest, baseTime);
+    } else if (kind === 'blip') {
+      playToneAt(targetCtx, 587.33, 0.08, 'triangle', 0.12, 783.99, dest, baseTime);
+    } else if (kind === 'ding') {
+      playToneAt(targetCtx, 659.25, 0.16, 'sine', 0.14, null, dest, baseTime);
+      playToneAt(targetCtx, 987.77, 0.24, 'sine', 0.14, null, dest, baseTime + 0.07);
+    } else if (kind === 'buzz') {
+      playToneAt(targetCtx, 155, 0.22, 'sawtooth', 0.08, 110, dest, baseTime);
+    } else if (kind === 'whoosh') {
+      playToneAt(targetCtx, 180, 0.24, 'sine', 0.10, 420, dest, baseTime);
+    }
+  }
+
   function playTone(freq, dur, type, gainVal, slideTo, dest, delaySec) {
     if (!ctx || !unlocked || muted) return;
-    var now = ctx.currentTime + (delaySec || 0);
-    var osc = ctx.createOscillator();
-    var g = ctx.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), now + dur);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(gainVal || 0.18, now + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    osc.connect(g);
-    g.connect(dest || sfxGain);
-    osc.start(now);
-    osc.stop(now + dur + 0.02);
+    playToneAt(ctx, freq, dur, type, gainVal, slideTo, dest || sfxGain, ctx.currentTime + (delaySec || 0));
   }
 
   function triggerSFX(kind) {
     if (!ctx || !unlocked || muted) return;
-    if (kind === 'type') {
-      playTone(620 + Math.random() * 140, 0.035, 'triangle', 0.08, 420);
-    } else if (kind === 'enter') {
-      playTone(220, 0.09, 'triangle', 0.18, 120);
-      playTone(520, 0.08, 'sine', 0.12, 660, null, 0.02);
-    } else if (kind === 'click') {
-      playTone(840, 0.045, 'sine', 0.16, 480);
-    } else if (kind === 'pop') {
-      playTone(340, 0.09, 'sine', 0.16, 680);
-    } else if (kind === 'blip') {
-      playTone(587.33, 0.08, 'triangle', 0.12, 783.99);
-    } else if (kind === 'ding') {
-      playTone(659.25, 0.16, 'sine', 0.14);
-      playTone(987.77, 0.24, 'sine', 0.14, null, null, 0.07);
-    } else if (kind === 'buzz') {
-      playTone(155, 0.22, 'sawtooth', 0.08, 110);
-    } else if (kind === 'whoosh') {
-      playTone(180, 0.24, 'sine', 0.10, 420);
-    }
+    triggerSFXAt(ctx, sfxGain, kind, ctx.currentTime);
   }
 
   /* BGM hangat gaya marimba pentatonik C mayor (sinkron langkah waktu t, volume ~12%) */
@@ -275,11 +285,90 @@ window.AnimApp = window.AnimApp || {};
 
   mountUI();
 
+  /* Render seluruh audio (SFX + BGM + VO opsional) secara deterministik via OfflineAudioContext */
+  function renderOffline(durationSec, opts) {
+    opts = opts || {};
+    var sampleRate = opts.sampleRate || 48000;
+    var startSec = opts.startSec || 0;
+    var dur = Math.max(1, durationSec || 300);
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return Promise.reject(new Error('OfflineAudioContext tidak tersedia di browser ini.'));
+
+    var totalFrames = Math.ceil(dur * sampleRate);
+    var offCtx = new OAC(2, totalFrames, sampleRate);
+    var offMaster = offCtx.createGain();
+    var offSfx = offCtx.createGain();
+    var offBgm = offCtx.createGain();
+    var expVol = opts.volume != null ? opts.volume : (volume > 0 ? volume : 0.75);
+    offMaster.gain.value = expVol;
+    offSfx.gain.value = 0.65;
+    offBgm.gain.value = 0.12;
+    offSfx.connect(offMaster);
+    offBgm.connect(offMaster);
+    offMaster.connect(offCtx.destination);
+
+    /* Jadwalkan seluruh SFX deterministik */
+    var seed = 4242;
+    for (var i = 0; i < CUES.length; i++) {
+      var cue = CUES[i];
+      var relT = cue.t - startSec;
+      seed = (seed * 16807) % 2147483647;
+      if (relT < 0 || relT >= dur) continue;
+      triggerSFXAt(offCtx, offSfx, cue.kind, relT, (seed - 1) / 2147483646);
+    }
+
+    /* Muat VO opsional jika aktif */
+    var voJobs = [];
+    var cfg = A.VO_CONFIG;
+    if (cfg && cfg.enabled && Array.isArray(A.sceneInfo)) {
+      A.sceneInfo.forEach(function (sc, idx) {
+        if (sc.end <= startSec || sc.start >= startSec + dur) return;
+        var nn = ('0' + (idx + 1)).slice(-2);
+        var src = (cfg.pattern || 'audio/vo_{nn}.mp3').replace('{nn}', nn);
+        voJobs.push(
+          fetch(src)
+            .then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+            .then(function (ab) { return ab ? offCtx.decodeAudioData(ab) : null; })
+            .then(function (buf) {
+              if (!buf) return;
+              var bs = offCtx.createBufferSource();
+              bs.buffer = buf;
+              bs.connect(offMaster);
+              var offsetInFile = Math.max(0, startSec - sc.start);
+              var when = Math.max(0, sc.start - startSec);
+              bs.start(when, offsetInFile);
+              offBgm.gain.setValueAtTime(0.045, when);
+              offBgm.gain.setValueAtTime(0.12, Math.min(dur, when + Math.max(0, buf.duration - offsetInFile)));
+            })
+            .catch(function () {})
+        );
+      });
+    }
+
+    /* Jadwalkan BGM marimba pentatonik 120 BPM kedelapan */
+    var startStep = Math.floor(startSec * 2.0);
+    var endStep = Math.floor((startSec + dur) * 2.0);
+    for (var step = startStep; step < endStep; step++) {
+      var stTime = step * 0.5 - startSec;
+      if (stTime < 0) continue;
+      var note = BGM_NOTES[step % BGM_NOTES.length];
+      playToneAt(offCtx, note, 0.28, 'sine', 0.35, null, offBgm, stTime);
+      if (step % 4 === 0) {
+        playToneAt(offCtx, note * 0.5, 0.45, 'triangle', 0.22, null, offBgm, stTime);
+      }
+    }
+
+    return Promise.all(voJobs).then(function () {
+      return offCtx.startRendering();
+    });
+  }
+
   A.audio = {
     unlock: unlock,
     update: update,
     onSeek: onSeek,
     onPlayState: onPlayState,
-    getCues: function () { return CUES; }
+    getCues: function () { return CUES; },
+    renderOffline: renderOffline
   };
 })();

@@ -413,3 +413,52 @@ body.rec .controls {
 body.rec {
   cursor: none;
 }
+
+.controls button.export-btn {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: var(--paper-cream);
+  font-weight: 700;
+}
+
+.controls button.export-btn:hover {
+  background: #DF704B;
+}
+
+.controls button.export-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.export-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+}
+
+.export-bar-wrap {
+  flex: 1;
+  min-width: 140px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ui-bg);
+  overflow: hidden;
+}
+
+.export-bar {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--mustard), var(--sage));
+  transition: width 0.12s linear;
+}
+
+.export-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--paper-cream);
+  white-space: nowrap;
+}

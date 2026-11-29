@@ -17,6 +17,7 @@ Seluruh pustaka (`js/lib/three.min.js`) dan font (`fonts/`) tersimpan **lokal** 
 | Slider waktu | Geser ke detik tertentu |
 | ← / → | Mundur / maju 5 detik |
 | **H** | Mode Rekam: menyembunyikan seluruh kontrol, mengunci rasio 16:9 (1920×1080) |
+| **⬇ Unduh MP4** | Merender otomatis seluruh animasi 1920×1080 + audio ke format `.mp4` (Chrome / Edge) |
 | Tombol Suara & Slider Volume | Bisukan / atur volume SFX, BGM, dan Voice Over |
 
 ## Struktur Proyek

@@ -376,9 +376,26 @@ window.AnimApp = window.AnimApp || {};
       }
     }
 
-    /* Render transisi deterministik antar adegan pada batas 30, 60, ..., 270 detik */
-    function renderTransition(t) {
-      if (!transLayer) return;
+    function getActiveLabels() {
+      var list = [];
+      for (var i = 0; i < activeLabelCount; i++) {
+        var m = labelMeta[i];
+        if (!m.active || m.el.style.display === 'none') continue;
+        list.push({
+          x: m.x,
+          y: m.y,
+          scale: m.scale,
+          op: m.op,
+          className: m.el.className,
+          text: m.el.textContent || '',
+          width: m.el.offsetWidth || (m.hw * 2),
+          height: m.el.offsetHeight || (m.hh * 2)
+        });
+      }
+      return list;
+    }
+
+    function getTransitionState(t) {
       var activeEdge = -1, dist = 999;
       for (var i = 1; i < A.sceneInfo.length; i++) {
         var boundary = A.sceneInfo[i].start;
@@ -388,38 +405,49 @@ window.AnimApp = window.AnimApp || {};
           dist = d;
         }
       }
-      if (activeEdge < 0) {
+      if (activeEdge < 0) return null;
+      var prog = 1 - Math.abs(dist) / TRANSITION_HALF;
+      var eased = Ease.easeInOutCubic(prog);
+      var type = TRANSITION_TYPES[activeEdge] || 'iris';
+      var norm = (dist + TRANSITION_HALF) / (TRANSITION_HALF * 2);
+      return {
+        type: type,
+        eased: eased,
+        irisRadius: Math.max(0, (1 - eased) * 1180),
+        whipTx: (1 - Ease.easeInOutCubic(norm)) * 2400 - 1200,
+        zoomAlpha: eased * 0.85
+      };
+    }
+
+    /* Render transisi deterministik antar adegan pada batas 30, 60, ..., 270 detik */
+    function renderTransition(t) {
+      if (!transLayer) return;
+      var tr = getTransitionState(t);
+      if (!tr) {
         transLayer.style.display = 'none';
         return;
       }
       transLayer.style.display = 'block';
-      /* p: 0 -> 1 saat mendekati batas, 1 -> 0 saat keluar ke adegan baru */
-      var prog = 1 - Math.abs(dist) / TRANSITION_HALF;
-      var eased = Ease.easeInOutCubic(prog);
-      var type = TRANSITION_TYPES[activeEdge] || 'iris';
 
-      if (type === 'iris') {
+      if (tr.type === 'iris') {
         if (whipPanel) whipPanel.style.opacity = '0';
         if (irisCircle) {
           /* Radius mengecil menuju 0 di titik batas adegan */
-          var r = (1 - eased) * 1180;
-          irisCircle.setAttribute('r', Math.max(0, r).toFixed(1));
+          irisCircle.setAttribute('r', tr.irisRadius.toFixed(1));
           irisCircle.parentNode.parentNode.style.display = 'block';
         }
-      } else if (type === 'whip-pan') {
+      } else if (tr.type === 'whip-pan') {
         if (irisCircle) irisCircle.parentNode.parentNode.style.display = 'none';
         if (whipPanel) {
-          var norm = (dist + TRANSITION_HALF) / (TRANSITION_HALF * 2); /* 0..1 */
-          var tx = (1 - Ease.easeInOutCubic(norm)) * 2400 - 1200;
           whipPanel.style.opacity = '1';
           whipPanel.style.background = A.PALETTE.floor;
-          whipPanel.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,0,0) skewX(-8deg)';
+          whipPanel.style.transform = 'translate3d(' + tr.whipTx.toFixed(1) + 'px,0,0) skewX(-8deg)';
         }
       } else {
         /* zoom-through: tirai krem/teal hangat memudar cepat agar tidak pernah frame hitam kosong */
         if (irisCircle) irisCircle.parentNode.parentNode.style.display = 'none';
         if (whipPanel) {
-          whipPanel.style.opacity = (eased * 0.85).toFixed(3);
+          whipPanel.style.opacity = tr.zoomAlpha.toFixed(3);
           whipPanel.style.background = A.PALETTE.paper;
           whipPanel.style.transform = 'translate3d(0,0,0)';
         }
@@ -441,6 +469,8 @@ window.AnimApp = window.AnimApp || {};
       putLabel: putLabel,
       endLabels: endLabels,
       resetLabels: resetLabels,
+      getActiveLabels: getActiveLabels,
+      getTransitionState: getTransitionState,
       applyCameraShots: applyCameraShots,
       renderTransition: renderTransition,
       renderFrame: function () {

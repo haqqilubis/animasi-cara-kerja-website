@@ -255,6 +255,18 @@ window.AnimApp = window.AnimApp || {};
   A.setTime = function (sec) { seekTo(sec); };
   A.isPlaying = function () { return playing; };
   A.setPlay = setPlay;
+  A.getStageState = function () {
+    return {
+      t: t,
+      sceneIdx: cur,
+      subText: subWrap.style.display !== 'none' ? (subEl.textContent || '') : '',
+      kwText: kwEl.textContent || '',
+      kwAlpha: parseFloat(kwEl.style.opacity || '0') || 0,
+      hudVisible: !hudEl.classList.contains('hidden'),
+      hudAlpha: parseFloat(hudEl.style.opacity || '1') || 0,
+      hudLabel: hudLabel ? hudLabel.textContent : ''
+    };
+  };
 
   /* Hook deterministik untuk QA visual — seek lalu render 1 frame penuh */
   window.__renderAt = function (sec, opts) {

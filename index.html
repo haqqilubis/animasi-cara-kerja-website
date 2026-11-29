@@ -46,7 +46,13 @@
       <button id="btnRestart">⟲ Restart</button>
       <span id="timer">00:00 / 05:00</span>
       <button id="btnRec">Mode Rekam (H)</button>
+      <button id="btnDownloadMp4" class="export-btn" title="Render dan unduh video MP4 Full HD 1080p beserta audio">⬇ Unduh MP4</button>
       <span id="audioSlot" class="audio-slot"></span>
+    </div>
+    <div id="exportStatus" class="export-status" style="display:none">
+      <div class="export-bar-wrap"><div id="exportBar" class="export-bar"></div></div>
+      <span id="exportLabel" class="export-label">Menyiapkan render MP4...</span>
+      <button id="btnCancelExport" type="button">✕ Batal</button>
     </div>
     <input id="seek" type="range" min="0" max="300" step="0.1" value="0" aria-label="Posisi waktu">
     <div class="row">
@@ -65,6 +71,8 @@
   <script src="js/props3d.js"></script>
   <script src="js/scenes.js"></script>
   <script src="js/scenes3d.js"></script>
+  <script src="js/lib/mp4-muxer.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/mp4_export.js"></script>
 </body>
 </html>
